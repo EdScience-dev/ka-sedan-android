@@ -1,0 +1,17 @@
+{
+  "appId": "com.edelvan.kasedan",
+  "appName": "Ka Sedan",
+  "webDir": "www",
+  "backgroundColor": "#14171c",
+  "android": {
+    "backgroundColor": "#14171c",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14171c">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png" type="image/png">
+<title>Ka Sedan · Pré-visualização</title>
+<style>
+  :root{
+    --bg:#14171c;
+    --panel:#1b1f27;
+    --panel-2:#20242e;
+    --border:#2b303c;
+    --amber:#e8a33d;
+    --amber-dim:#5a4526;
+    --cyan:#4fd8c4;
+    --cyan-dim:#204a44;
+    --red:#e2685f;
+    --red-dim:#4a2626;
+    --text:#eceef2;
+    --muted:#8b92a3;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;}
+  body{padding-bottom:78px;min-height:100vh;}
+  a{color:inherit;}
+
+  /* header */
+  .topbar{padding:calc(18px + env(safe-area-inset-top, 0px)) 140px 14px 18px;border-bottom:1px solid var(--border);
+    background:linear-gradient(180deg, #191d24, #14171c);position:sticky;top:0;z-index:5;}
+  .topbar .model{font-size:11px;letter-spacing:.04em;color:var(--muted);margin-bottom:2px;}
+  .topbar .odo-row{display:flex;align-items:baseline;gap:8px;}
+  .odo-value{font-family:var(--mono);font-size:34px;font-weight:600;color:var(--amber);
+    letter-spacing:.01em;}
+  .odo-unit{font-size:13px;color:var(--muted);}
+  .odo-sub{font-size:11.5px;color:var(--muted);margin-top:2px;}
+
+  main{padding:16px;max-width:520px;margin:0 auto;}
+  .tab{display:none;}
+  .tab.active{display:block;}
+
+  h2.section-title{font-size:15px;font-weight:600;margin:22px 0 10px;color:var(--text);}
+  h2.section-title:first-child{margin-top:0;}
+  .hint{font-size:12.5px;color:var(--muted);line-height:1.5;margin:-4px 0 14px;}
+
+  /* stat grid */
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .stat-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    padding:12px 14px;}
+  .stat-card .label{font-size:11px;color:var(--muted);margin-bottom:6px;}
+  .stat-card .value{font-family:var(--mono);font-size:20px;font-weight:600;}
+  .stat-card .value.cyan{color:var(--cyan);}
+  .stat-card .value.amber{color:var(--amber);}
+  .stat-card .value.dim{color:var(--muted);font-size:14px;font-family:var(--sans);font-weight:500;}
+  .stat-card .sub{font-size:11px;color:var(--muted);margin-top:4px;}
+  .stat-card.full{grid-column:1 / -1;}
+
+  /* chart */
+  .chart-wrap{background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    padding:14px 12px 10px;margin-top:14px;}
+  .chart-wrap .chart-title{font-size:12px;color:var(--muted);margin-bottom:8px;display:flex;
+    justify-content:space-between;}
+  svg.chart{width:100%;height:120px;display:block;}
+  .chart-empty{font-size:12.5px;color:var(--muted);padding:20px 0;text-align:center;}
+
+  /* alerts */
+  .alert{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:9px;
+    margin-bottom:8px;border:1px solid var(--border);}
+  .alert.warn{background:var(--amber-dim);border-color:#6b5327;}
+  .alert.due{background:var(--red-dim);border-color:#5c2f2f;}
+  .alert.ok{background:var(--panel);}
+  .alert.info{background:var(--cyan-dim);border-color:#1f5a52;}
+  .alert .dot{width:7px;height:7px;border-radius:50%;margin-top:5px;flex:none;}
+  .alert.warn .dot{background:var(--amber);}
+  .alert.due .dot{background:var(--red);}
+  .alert.ok .dot{background:var(--cyan);}
+  .alert.info .dot{background:var(--cyan);}
+  .alert .txt{font-size:13px;line-height:1.45;}
+  .alert .txt b{font-weight:600;}
+  .alert .txt .sub{color:var(--muted);font-size:11.5px;display:block;margin-top:2px;}
+
+  /* forms */
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;}
+  .field input[type=text], .field input[type=number], .field input[type=date], .field select, .field textarea{
+    width:100%;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;
+    color:var(--text);padding:11px 12px;font-size:15px;font-family:var(--sans);}
+  .field textarea{resize:vertical;min-height:52px;font-size:14px;}
+  .field.check{display:flex;align-items:center;gap:10px;}
+  .field.check input{width:18px;height:18px;accent-color:var(--amber);flex:none;}
+  .field.check label{margin:0;font-size:13.5px;color:var(--text);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;
+    background:var(--amber);color:#1a1406;border:none;border-radius:9px;padding:13px;
+    font-size:14.5px;font-weight:600;font-family:var(--sans);margin-top:4px;}
+  .btn:active{opacity:.85;}
+  .btn.secondary{background:var(--panel-2);color:var(--text);border:1px solid var(--border);}
+  .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--border);
+    padding:9px;font-size:12.5px;font-weight:500;}
+  .btn.danger-outline{background:transparent;color:var(--red);border:1px solid #5c2f2f;}
+  .form-actions{display:flex;gap:8px;}
+  .form-actions .btn{margin-top:4px;}
+  .editing-banner{display:none;background:var(--amber-dim);border:1px solid #6b5327;color:var(--text);
+    font-size:12.5px;padding:9px 12px;border-radius:8px;margin-bottom:12px;align-items:center;
+    justify-content:space-between;}
+  .editing-banner.show{display:flex;}
+  .editing-banner button{background:none;border:none;color:var(--amber);font-size:12px;font-weight:600;}
+
+  /* lists */
+  .search-box{width:100%;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;
+    color:var(--text);padding:10px 12px;font-size:14px;font-family:var(--sans);margin-bottom:10px;}
+  .rec{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--cyan);
+    border-radius:8px;padding:10px 12px;margin-bottom:8px;}
+  .rec.maint{border-left-color:var(--amber);}
+  .rec.approx{border-left-color:var(--muted);border-left-style:dashed;}
+  .rec .rec-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+  .rec .rec-date{font-size:12px;color:var(--muted);font-family:var(--mono);}
+  .rec .rec-main{font-size:14.5px;font-weight:600;margin-top:2px;}
+  .rec .rec-detail{font-size:12.5px;color:var(--muted);margin-top:3px;}
+  .rec .rec-actions{display:flex;gap:12px;flex:none;}
+  .rec .rec-btn{background:none;border:none;font-size:12px;padding:2px 2px;font-weight:600;}
+  .rec .rec-edit{color:var(--cyan);}
+  .rec .rec-del{color:var(--red);}
+  .empty-state{text-align:center;color:var(--muted);font-size:13px;padding:30px 10px;}
+
+  details.ref{background:var(--panel);border:1px solid var(--border);border-radius:9px;
+    margin-bottom:10px;overflow:hidden;}
+  details.ref summary{padding:12px 14px;font-size:13.5px;font-weight:600;cursor:pointer;
+    list-style:none;display:flex;justify-content:space-between;align-items:center;}
+  details.ref summary::-webkit-details-marker{display:none;}
+  details.ref summary::after{content:"+";color:var(--muted);font-size:16px;font-weight:400;}
+  details.ref[open] summary::after{content:"–";}
+  details.ref .ref-body{padding:0 14px 14px;font-size:13px;color:var(--muted);line-height:1.6;}
+  table.spec{width:100%;border-collapse:collapse;font-size:12.5px;}
+  table.spec td{padding:6px 4px;border-bottom:1px solid var(--border);vertical-align:top;}
+  table.spec td:first-child{color:var(--muted);width:46%;padding-right:8px;}
+  table.spec td:last-child{color:var(--text);}
+
+  .check-item{display:flex;align-items:center;gap:11px;padding:11px 4px;border-bottom:1px solid var(--border);}
+  .check-item:last-child{border-bottom:none;}
+  .check-item input{width:19px;height:19px;accent-color:var(--cyan);flex:none;}
+  .check-item .ci-txt{font-size:13.5px;}
+  .check-item .ci-sub{font-size:11px;color:var(--muted);margin-top:1px;}
+
+  .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);
+    background:var(--panel-2);border:1px solid var(--border);color:var(--text);
+    padding:10px 18px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;
+    transition:opacity .25s, transform .25s;z-index:50;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+
+  /* bottom nav */
+  nav.bottomnav{position:fixed;bottom:0;left:0;right:0;display:flex;
+    background:#181b22;border-top:1px solid var(--border);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:10;}
+  nav.bottomnav button{flex:1;min-width:0;background:none;border:none;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 1px;font-family:var(--sans);}
+  nav.bottomnav button svg{width:18px;height:18px;}
+  nav.bottomnav button span{font-size:9px;white-space:nowrap;}
+  nav.bottomnav button.active{color:var(--amber);}
+  nav.bottomnav button.active svg{stroke:var(--amber);}
+
+  .brand-badge{position:absolute;top:calc(14px + env(safe-area-inset-top, 0px));right:16px;}
+  .brand-badge .badge-pill{display:inline-flex;align-items:center;gap:8px;
+    background:var(--panel-2);border:1px solid var(--border);border-radius:999px;
+    padding:8px 16px;font-size:13px;font-weight:600;color:var(--text);
+    transition:border-color .2s ease, box-shadow .2s ease, transform .15s ease;
+    cursor:default;user-select:none;}
+  .brand-badge .badge-pill:hover{border-color:var(--cyan);
+    box-shadow:0 0 0 1px var(--cyan), 0 0 14px rgba(79,216,196,.35);
+    transform:translateY(-1px);}
+  .brand-badge svg{width:18px;height:18px;flex:none;}
+  .topbar{position:relative;}
+
+  .backup-row{display:flex;gap:8px;margin-top:18px;}
+  .backup-row .btn{margin-top:0;}
+  input[type=file]{display:none;}
+
+  .est-row{display:flex;justify-content:space-between;align-items:center;background:var(--panel);
+    border:1px solid var(--border);border-radius:8px;padding:11px 13px;margin-bottom:8px;}
+  .est-row .erl{font-size:13.5px;font-weight:600;}
+  .est-row .erv{font-family:var(--mono);font-size:15px;color:var(--amber);text-align:right;}
+  .est-row .er-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+  .est-row .er-right{text-align:right;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand-badge">
+    <span class="badge-pill">
+      <svg viewBox="0 0 24 24" fill="none">
+        <defs>
+          <linearGradient id="atomGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#7c6cf0"/>
+            <stop offset="1" stop-color="#4fd8c4"/>
+          </linearGradient>
+        </defs>
+        <circle cx="12" cy="12" r="2.2" fill="url(#atomGrad)"/>
+        <ellipse cx="12" cy="12" rx="9" ry="3.6" stroke="url(#atomGrad)" stroke-width="1.6"/>
+        <ellipse cx="12" cy="12" rx="9" ry="3.6" stroke="url(#atomGrad)" stroke-width="1.6" transform="rotate(60 12 12)"/>
+        <ellipse cx="12" cy="12" rx="9" ry="3.6" stroke="url(#atomGrad)" stroke-width="1.6" transform="rotate(120 12 12)"/>
+      </svg>
+      EdScience
+    </span>
+  </div>
+  <div class="model">PRÉ-VISUALIZAÇÃO · DADOS DE EXEMPLO</div>
+  <div class="odo-row">
+    <span class="odo-value" id="odoValue">—</span>
+    <span class="odo-unit">km</span>
+  </div>
+  <div class="odo-sub" id="odoSub">Registre um abastecimento para começar</div>
+</div>
+
+<main>
+
+  <!-- PAINEL -->
+  <section class="tab active" data-tab="painel">
+    <h2 class="section-title">Resumo</h2>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="label">Consumo médio</div>
+        <div class="value cyan" id="statConsumo">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Custo por km</div>
+        <div class="value amber" id="statCustoKm">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Gasto total (combustível)</div>
+        <div class="value dim" id="statGastoTotal">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Gasto total (manutenção)</div>
+        <div class="value dim" id="statGastoManut">—</div>
+      </div>
+      <div class="stat-card full">
+        <div class="label">Autonomia estimada restante</div>
+        <div class="value amber" id="statAutonomia">—</div>
+        <div class="sub" id="statAutonomiaSub"></div>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="chart-title"><span>Consumo por abastecimento (km/L)</span><span id="chartRange"></span></div>
+      <div id="chartHolder"></div>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="chart-title"><span>Gastos mensais (combustível x manutenção)</span><span id="chartRangeGastos"></span></div>
+      <div id="chartHolderGastos"></div>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="chart-title"><span>Km rodados por mês</span><span id="chartRangeKm"></span></div>
+      <div id="chartHolderKm"></div>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="chart-title"><span>Preço por litro ao longo do tempo</span><span id="chartRangePreco"></span></div>
+      <div id="chartHolderPreco"></div>
+    </div>
+
+    <h2 class="section-title">Alertas de manutenção</h2>
+    <div id="alertList"></div>
+
+    <h2 class="section-title">Custo total estimado do carro</h2>
+    <div class="row2">
+      <div class="field">
+        <label>Seguro (R$/ano)</label>
+        <input type="number" id="seguroAnual" step="0.01" inputmode="decimal" placeholder="ex: 1800">
+      </div>
+      <div class="field">
+        <label>IPVA (R$/ano)</label>
+        <input type="number" id="ipvaAnual" step="0.01" inputmode="decimal" placeholder="ex: 900">
+      </div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="label">Custo fixo mensal (seguro+IPVA)</div>
+        <div class="value dim" id="statFixoMensal">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Custo fixo anual (seguro+IPVA)</div>
+        <div class="value dim" id="statFixoAnual">—</div>
+      </div>
+      <div class="stat-card full">
+        <div class="label">Custo total estimado por mês</div>
+        <div class="value amber" id="statTotalMensal">—</div>
+        <div class="sub" id="statTotalMensalSub"></div>
+      </div>
+      <div class="stat-card full">
+        <div class="label">Custo total estimado por ano</div>
+        <div class="value amber" id="statTotalAnual">—</div>
+      </div>
+    </div>
+    <p class="hint">Combustível e manutenção usam a média dos meses com registro (varia bastante com poucos dados — quanto mais você registrar, mais precisa fica a estimativa). Ajuste o seguro e o IPVA conforme sua apólice e o valor pago este ano.</p>
+
+    <div class="backup-row">
+      <button class="btn secondary" id="btnExport">Exportar backup</button>
+      <button class="btn secondary" id="btnImportTrigger">Importar backup</button>
+      <input type="file" id="fileImport" accept="application/json">
+    </div>
+    <p class="hint">Os dados ficam salvos apenas neste navegador/aparelho. Exporte o backup de vez em quando para não perder o histórico.</p>
+  </section>
+
+  <!-- ABASTECER -->
+  <section class="tab" data-tab="abastecer">
+    <h2 class="section-title">Abastecimento</h2>
+    <div class="editing-banner" id="fuelEditBanner">
+      <span>Editando um abastecimento existente</span>
+      <button type="button" id="fuelCancelEdit">cancelar</button>
+    </div>
+    <form id="formFuel">
+      <div class="row2">
+        <div class="field">
+          <label>Data</label>
+          <input type="date" id="fuelDate" required>
+        </div>
+        <div class="field">
+          <label>Odômetro (km)</label>
+          <input type="number" id="fuelKm" inputmode="numeric" placeholder="128450" required>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Litros abastecidos</label>
+          <input type="number" step="0.01" id="fuelLiters" inputmode="decimal" placeholder="30.5" required>
+        </div>
+        <div class="field">
+          <label>Preço por litro (R$)</label>
+          <input type="number" step="0.01" id="fuelPrice" inputmode="decimal" placeholder="6.45" required>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Combustível</label>
+          <select id="fuelType">
+            <option value="Gasolina">Gasolina</option>
+            <option value="Etanol">Etanol</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Total pago (R$)</label>
+          <input type="text" id="fuelTotal" placeholder="calculado" disabled>
+        </div>
+      </div>
+      <div class="field check">
+        <input type="checkbox" id="fuelFull" checked>
+        <label for="fuelFull">Encheu o tanque</label>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn" id="fuelSubmitBtn">Salvar abastecimento</button>
+      </div>
+    </form>
+    <p class="hint">O consumo (km/L) só é calculado entre dois abastecimentos marcados como "tanque cheio" — é o método mais confiável.</p>
+
+    <h2 class="section-title">Histórico</h2>
+    <input type="text" class="search-box" id="fuelSearch" placeholder="Buscar por data, km, tipo...">
+    <div id="fuelList"></div>
+  </section>
+
+  <!-- MANUTENÇÃO -->
+  <section class="tab" data-tab="manut">
+    <h2 class="section-title">Manutenção</h2>
+    <div class="editing-banner" id="maintEditBanner">
+      <span>Editando uma manutenção existente</span>
+      <button type="button" id="maintCancelEdit">cancelar</button>
+    </div>
+    <form id="formMaint">
+      <div class="field check">
+        <input type="checkbox" id="maintApprox">
+        <label for="maintApprox">Não sei a data exata — só a km aproximada</label>
+      </div>
+      <div class="row2" id="maintDateRow">
+        <div class="field">
+          <label>Data</label>
+          <input type="date" id="maintDate">
+        </div>
+        <div class="field">
+          <label>Odômetro (km)</label>
+          <input type="number" id="maintKm" inputmode="numeric" placeholder="128450" required>
+        </div>
+      </div>
+      <div class="field" id="maintKmOnlyRow" style="display:none;">
+        <label>Odômetro aproximado (km)</label>
+        <input type="number" id="maintKmOnly" inputmode="numeric" placeholder="128450">
+      </div>
+      <div class="field">
+        <label>Item</label>
+        <select id="maintItem"></select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Custo (R$)</label>
+          <input type="number" step="0.01" id="maintCost" inputmode="decimal" placeholder="opcional">
+        </div>
+        <div class="field">
+          <label>Local / oficina</label>
+          <input type="text" id="maintPlace" placeholder="opcional">
+        </div>
+      </div>
+      <div class="field">
+        <label>Observações</label>
+        <textarea id="maintNotes" placeholder="opcional"></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn" id="maintSubmitBtn">Salvar manutenção</button>
+      </div>
+    </form>
+
+    <h2 class="section-title">Intervalos de referência</h2>
+    <details class="ref">
+      <summary>Manutenção programada por quilometragem</summary>
+      <div class="ref-body">
+        <table class="spec" id="maintRefTable"></table>
+        <p style="margin-top:10px;">A correia dentada usa intervalo não-oficial reportado por usuários/lojistas (160.000 km na 1ª troca, depois a cada 80.000 km ou 72 meses). Confirme no manual do proprietário ou com a concessionária — o rompimento causa dano severo ao motor.</p>
+      </div>
+    </details>
+
+    <h2 class="section-title">Histórico</h2>
+    <input type="text" class="search-box" id="maintSearch" placeholder="Buscar por item, data, km, oficina...">
+    <div id="maintList"></div>
+  </section>
+
+  <!-- CHECKLIST -->
+  <section class="tab" data-tab="checklist">
+    <h2 class="section-title">Verificação de hoje</h2>
+    <p class="hint">Marque o que você conferiu agora e salve para manter um histórico.</p>
+    <div id="checklistItems"></div>
+    <button class="btn" id="btnSaveCheck" style="margin-top:14px;">Salvar verificação</button>
+
+    <h2 class="section-title">Histórico de verificações</h2>
+    <div id="checkList"></div>
+  </section>
+
+  <!-- ESTIMATIVA -->
+  <section class="tab" data-tab="estimativa">
+    <h2 class="section-title">Estimativa de gasto semanal</h2>
+    <p class="hint">Trajeto Sapucaia do Sul ↔ Sapiranga. Ajuste os valores conforme sua realidade — o app recalcula sozinho.</p>
+    <div class="field">
+      <label>Distância de ida (km)</label>
+      <input type="number" id="estDist" step="0.1" inputmode="decimal">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Dias rodados por semana</label>
+        <input type="number" id="estDias" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label>Preço da gasolina (R$/L)</label>
+        <input type="number" id="estPreco" step="0.01" inputmode="decimal">
+      </div>
+    </div>
+
+    <div class="stat-card" style="margin-bottom:18px;">
+      <div class="label">Distância semanal total (ida e volta)</div>
+      <div class="value amber" id="estDistSemanal">—</div>
+    </div>
+
+    <h2 class="section-title">Cenários de consumo (gasolina)</h2>
+    <div id="estScenarios"></div>
+
+    <div class="stat-card" style="margin-top:6px;">
+      <div class="label">Custo mensal estimado (cenário misto × 4,33 semanas)</div>
+      <div class="value cyan" id="estMensal">—</div>
+    </div>
+
+    <h2 class="section-title">Gasolina ou etanol — o que compensa?</h2>
+    <div class="row2">
+      <div class="field">
+        <label>Preço gasolina (R$/L)</label>
+        <input type="number" id="estPrecoGasEtanol" step="0.01" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label>Preço etanol (R$/L)</label>
+        <input type="number" id="estPrecoEtanol" step="0.01" inputmode="decimal">
+      </div>
+    </div>
+    <div class="alert ok" id="estRecomendacao" style="align-items:center;">
+      <span class="dot"></span><span class="txt">Preencha os dois preços para comparar</span>
+    </div>
+    <p class="hint">Regra prática: o etanol compensa quando custa até ~70% do preço da gasolina, já considerando o menor rendimento por litro do motor flex.</p>
+  </section>
+
+  <!-- FICHA -->
+  <section class="tab" data-tab="ficha">
+    <h2 class="section-title">Ficha técnica</h2>
+    <details class="ref" open>
+      <summary>Dados do veículo</summary>
+      <div class="ref-body"><table class="spec" id="specTable"></table></div>
+    </details>
+
+    <h2 class="section-title">Consumo (INMETRO/PBEV)</h2>
+    <details class="ref">
+      <summary>Ciclo urbano e rodoviário</summary>
+      <div class="ref-body"><table class="spec" id="consumoTable"></table>
+      <p style="margin-top:10px;">Valores de ciclo de laboratório. O uso real costuma ficar 10–20% abaixo do ciclo urbano tabelado.</p></div>
+    </details>
+
+    <h2 class="section-title">Verificações em casa</h2>
+    <details class="ref">
+      <summary>O que checar e com que frequência</summary>
+      <div class="ref-body" id="checksRefBody"></div>
+    </details>
+
+    <button class="btn danger-outline" id="btnResetAll" style="margin-top:24px;">Apagar todos os dados deste app</button>
+  </section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<nav class="bottomnav">
+  <button data-tab="painel" class="active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z"/><path d="M12 12 16 8"/><path d="M12 3v2M3 12h2M19 12h2"/></svg>
+    <span>Painel</span>
+  </button>
+  <button data-tab="abastecer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 22V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 10h10"/><path d="M15 8l3 2v7a1.5 1.5 0 0 0 3 0v-5l-2-3"/></svg>
+    <span>Abastecer</span>
+  </button>
+  <button data-tab="manut">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a4 4 0 0 1-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 1 5.4-5.4l-2.6 2.6-2-2z"/></svg>
+    <span>Manut.</span>
+  </button>
+  <button data-tab="checklist">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    <span>Checklist</span>
+  </button>
+  <button data-tab="estimativa">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5M8 17h3"/></svg>
+    <span>Estimativa</span>
+  </button>
+  <button data-tab="ficha">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>
+    <span>Ficha</span>
+  </button>
+</nav>
+
+<script>(function(){var s={"fka_demo_fuel_v1": [{"id": "f0", "date": "2026-08-18", "km": 128235, "liters": 29.4, "price": 6.35, "total": 186.69, "type": "Gasolina", "full": true}, {"id": "f1", "date": "2026-08-26", "km": 128575, "liters": 26.4, "price": 6.23, "total": 164.47, "type": "Gasolina", "full": true}, {"id": "f2", "date": "2026-09-03", "km": 128950, "liters": 31.8, "price": 6.22, "total": 197.8, "type": "Gasolina", "full": true}, {"id": "f3", "date": "2026-09-14", "km": 129290, "liters": 28.7, "price": 6.41, "total": 183.97, "type": "Gasolina", "full": true}, {"id": "f4", "date": "2026-09-22", "km": 129665, "liters": 32.3, "price": 6.28, "total": 202.84, "type": "Gasolina", "full": true}, {"id": "f5", "date": "2026-09-30", "km": 130040, "liters": 30.1, "price": 6.21, "total": 186.92, "type": "Gasolina", "full": true}, {"id": "f6", "date": "2026-10-09", "km": 130380, "liters": 27.4, "price": 6.24, "total": 170.98, "type": "Gasolina", "full": true}, {"id": "f7", "date": "2026-10-20", "km": 130740, "liters": 29.1, "price": 6.42, "total": 186.82, "type": "Gasolina", "full": true}, {"id": "f8", "date": "2026-10-29", "km": 131080, "liters": 27.3, "price": 6.45, "total": 176.09, "type": "Gasolina", "full": true}, {"id": "f9", "date": "2026-11-08", "km": 131420, "liters": 27.5, "price": 6.22, "total": 171.05, "type": "Gasolina", "full": true}, {"id": "f10", "date": "2026-11-16", "km": 131795, "liters": 31.9, "price": 6.46, "total": 206.07, "type": "Gasolina", "full": true}, {"id": "f11", "date": "2026-11-27", "km": 132180, "liters": 31.5, "price": 6.56, "total": 206.64, "type": "Gasolina", "full": true}], "fka_demo_maint_v1": [{"id": "m1", "date": "2026-09-12", "approx": false, "km": 128420, "itemId": "oleo", "itemLabel": "Troca de óleo + filtro", "cost": 189.9, "place": "Oficina do bairro", "notes": "exemplo"}, {"id": "m2", "date": "2026-10-22", "approx": false, "km": 130960, "itemId": "filtro_ar", "itemLabel": "Filtro de ar do motor", "cost": 54.5, "place": "", "notes": "exemplo"}, {"id": "m3", "date": null, "approx": true, "km": 118000, "itemId": "correia", "itemLabel": "Correia dentada + tensor", "cost": 0, "place": "", "notes": "km aproximada (exemplo)"}], "fka_demo_checks_v1": [{"id": "c1", "date": "2026-12-05", "items": ["Nível de óleo do motor", "Calibragem dos pneus", "Luzes"]}], "fka_demo_estimativa_v1": {"dist": 35, "dias": 5, "preco": 6.45, "precoGas": 6.45, "precoEtanol": 4.35}, "fka_demo_fixed_v1": {"seguro": 1800, "ipva": 950}};try{for(var k in s){if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(s[k]));}}catch(e){}})();</script>
+<script>
+(function(){
+  "use strict";
+
+  var STORE = {
+    fuel: "fka_demo_fuel_v1",
+    maint: "fka_demo_maint_v1",
+    checks: "fka_demo_checks_v1",
+    estimativa: "fka_demo_estimativa_v1",
+    fixedCosts: "fka_demo_fixed_v1"
+  };
+
+  function load(key){
+    try{ var v = localStorage.getItem(key); return v ? JSON.parse(v) : []; }
+    catch(e){ return []; }
+  }
+  function save(key, data){
+    try{ localStorage.setItem(key, JSON.stringify(data)); return true; }
+    catch(e){ return false; }
+  }
+
+  var fuelRecords = load(STORE.fuel);
+  var maintRecords = load(STORE.maint);
+  var checkRecords = load(STORE.checks);
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function fmtBRL(n){ return "R$ " + (isFinite(n)?n:0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function fmtDate(d){
+    if(!d) return "data aproximada";
+    var parts = d.split("-");
+    if(parts.length!==3) return d;
+    return parts[2]+"/"+parts[1]+"/"+parts[0];
+  }
+  function todayISO(){ return new Date().toISOString().slice(0,10); }
+
+  var toastEl = document.getElementById("toast");
+  var toastTimer;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 1800);
+  }
+
+  /* ---------------- reference data ---------------- */
+  var MAINT_ITEMS = [
+    {id:"oleo", label:"Troca de óleo + filtro", km:5000, note:"ou 1 ano, o que ocorrer primeiro"},
+    {id:"filtro_combustivel", label:"Filtro de combustível", km:25000, note:null},
+    {id:"filtro_ar", label:"Filtro de ar do motor", km:15000, note:null},
+    {id:"filtro_cabine", label:"Filtro de cabine / ar-condicionado", km:15000, note:null},
+    {id:"velas", label:"Velas de ignição", km:25000, note:null},
+    {id:"freios", label:"Pastilhas / discos de freio", km:null, note:"inspecionar a cada revisão"},
+    {id:"correia", label:"Correia dentada + tensor", km:160000, note:"não oficial — confirmar no manual"},
+    {id:"outro", label:"Outro item", km:null, note:null}
+  ];
+
+  var SPEC_ROWS = [
+    ["Motor","1.5L Sigma 16V, 4 cilindros, Flex, comando variável (Ti-VCT)"],
+    ["Cilindrada","1.499 cm³"],
+    ["Diâmetro x curso","79 mm x 76,4 mm"],
+    ["Taxa de compressão","11,1:1"],
+    ["Potência","105 cv (gasolina) / 110 cv (etanol) @ 6.500 rpm"],
+    ["Torque","14,6 kgfm / 143 Nm (gasolina) — 14,9 kgfm / 146 Nm (etanol) @ 4.250 rpm"],
+    ["Câmbio","Manual, 5 marchas + ré"],
+    ["Tração","Dianteira"],
+    ["Freios","Discos ventilados (diant.) + tambor (tras.), ABS + EBD"],
+    ["Pneus","195/55 R15"],
+    ["Comprimento","3,94 m"],
+    ["Largura","1,70 m"],
+    ["Altura","1,53 m"],
+    ["Entre-eixos","2,49 m"],
+    ["Peso","≈ 1.072 kg"],
+    ["Porta-malas","445 L"],
+    ["Tanque de combustível","≈ 51–52 L"],
+    ["Óleo do motor","SAE 5W-20 ou 5W-30"],
+    ["Capacidade do cárter","4 L (com troca do filtro)"]
+  ];
+
+  var CONSUMO_ROWS = [
+    ["Urbano — gasolina","11,5 km/L"],
+    ["Urbano — etanol","7,9 km/L"],
+    ["Rodoviário — gasolina","13,6 km/L"],
+    ["Rodoviário — etanol","9,5 km/L"]
+  ];
+
+  var CHECK_ITEMS = [
+    {id:"oleo", label:"Nível de óleo do motor", sub:"vareta, entre MIN e MAX"},
+    {id:"arref", label:"Líquido de arrefecimento", sub:"reservatório entre MIN e MAX"},
+    {id:"freio", label:"Fluido de freio", sub:"reservatório entre MIN e MAX"},
+    {id:"lavador", label:"Fluido do lavador", sub:"completar se necessário"},
+    {id:"calibragem", label:"Calibragem dos pneus", sub:"pneus frios, ver adesivo da porta"},
+    {id:"desgaste", label:"Desgaste dos pneus", sub:"sulco mínimo 1,6 mm"},
+    {id:"bateria", label:"Bateria", sub:"bornes limpos, sem oxidação"},
+    {id:"luzes", label:"Luzes", sub:"faróis, setas, freio, ré, placa"},
+    {id:"palhetas", label:"Palhetas do limpador", sub:"não riscar nem borrar"},
+    {id:"correias", label:"Correias visíveis", sub:"sem rachaduras ou folga"},
+    {id:"vazamentos", label:"Vazamentos no chão", sub:"óleo, arrefecimento, combustível"},
+    {id:"filtroar", label:"Filtro de ar", sub:"limpo, sem excesso de poeira"},
+    {id:"combustivel", label:"Nível de combustível", sub:"evitar tanque quase vazio"}
+  ];
+
+  /* ---------------- tabs ---------------- */
+  var tabs = document.querySelectorAll(".tab");
+  var navBtns = document.querySelectorAll(".bottomnav button");
+  navBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var t = btn.getAttribute("data-tab");
+      tabs.forEach(function(s){ s.classList.toggle("active", s.getAttribute("data-tab")===t); });
+      navBtns.forEach(function(b){ b.classList.toggle("active", b===btn); });
+      window.scrollTo(0,0);
+    });
+  });
+
+  /* ---------------- derived stats ---------------- */
+  function currentOdometer(){
+    var max = 0;
+    fuelRecords.forEach(function(r){ if(r.km>max) max=r.km; });
+    maintRecords.forEach(function(r){ if(r.km>max) max=r.km; });
+    return max;
+  }
+
+  function consumptionSeries(){
+    var sorted = fuelRecords.slice().sort(function(a,b){ return a.km-b.km; });
+    var series = [];
+    var lastFullIdx = -1;
+    for(var i=0;i<sorted.length;i++){
+      if(sorted[i].full){
+        if(lastFullIdx>=0){
+          var distKm = sorted[i].km - sorted[lastFullIdx].km;
+          var litersUsed = 0;
+          for(var j=lastFullIdx+1;j<=i;j++){ litersUsed += sorted[j].liters; }
+          if(distKm>0 && litersUsed>0){
+            series.push({date: sorted[i].date, kml: distKm/litersUsed});
+          }
+        }
+        lastFullIdx = i;
+      }
+    }
+    return series;
+  }
+
+  function computeAutonomy(avgKml){
+    if(!avgKml || !fuelRecords.length) return null;
+    var sorted = fuelRecords.slice().sort(function(a,b){ return a.km-b.km; });
+    var lastFull = null;
+    for(var i=sorted.length-1;i>=0;i--){
+      if(sorted[i].full){ lastFull = sorted[i]; break; }
+    }
+    if(!lastFull) return null;
+    var odo = currentOdometer();
+    var kmSince = Math.max(0, odo - lastFull.km);
+    var litersUsedSince = kmSince / avgKml;
+    var litersRemaining = Math.max(0, lastFull.liters - litersUsedSince);
+    return { range: litersRemaining*avgKml, sinceKm: lastFull.km, liters: lastFull.liters };
+  }
+
+  function refreshDashboard(){
+    var odo = currentOdometer();
+    document.getElementById("odoValue").textContent = odo ? odo.toLocaleString("pt-BR") : "—";
+    document.getElementById("odoSub").textContent = odo ? "odômetro estimado pelo último registro" : "Registre um abastecimento para começar";
+
+    var series = consumptionSeries();
+    var avgKml = series.length ? (series.reduce(function(s,p){return s+p.kml;},0)/series.length) : null;
+    document.getElementById("statConsumo").textContent = avgKml ? avgKml.toFixed(1)+" km/L" : "—";
+
+    var totalGasto = fuelRecords.reduce(function(s,r){ return s+(r.total||0); },0);
+    document.getElementById("statGastoTotal").textContent = fuelRecords.length ? fmtBRL(totalGasto) : "—";
+
+    var kmSpan = 0;
+    if(fuelRecords.length>1){
+      var kms = fuelRecords.map(function(r){return r.km;});
+      kmSpan = Math.max.apply(null,kms) - Math.min.apply(null,kms);
+    }
+    var custoKm = (kmSpan>0) ? (totalGasto/kmSpan) : null;
+    document.getElementById("statCustoKm").textContent = custoKm ? fmtBRL(custoKm) : "—";
+
+    var totalManut = maintRecords.reduce(function(s,r){ return s+(r.cost||0); },0);
+    document.getElementById("statGastoManut").textContent = maintRecords.length ? fmtBRL(totalManut) : "—";
+
+    var autonomy = computeAutonomy(avgKml);
+    var autoEl = document.getElementById("statAutonomia");
+    var autoSubEl = document.getElementById("statAutonomiaSub");
+    if(autonomy){
+      autoEl.textContent = "~" + Math.round(autonomy.range).toLocaleString("pt-BR") + " km";
+      autoSubEl.textContent = "com base no último tanque cheio (" + autonomy.liters.toFixed(1) + " L) e no consumo médio";
+    } else {
+      autoEl.textContent = "—";
+      autoSubEl.textContent = "registre um abastecimento com tanque cheio para estimar";
+    }
+
+    renderChart(series);
+    renderMonthlySpendChart();
+    renderKmPerMonthChart();
+    renderPriceChart();
+    renderAlerts(odo);
+    computeTotalCost();
+  }
+
+  var MONTH_NAMES = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+  function monthKey(d){ return d ? d.slice(0,7) : null; }
+  function monthLabel(key){ var p = key.split("-"); return MONTH_NAMES[parseInt(p[1],10)-1]+"/"+p[0].slice(2); }
+
+  function renderGroupedBar(containerId, labels, seriesList){
+    var el = document.getElementById(containerId);
+    if(!labels.length){ el.innerHTML = '<div class="chart-empty">Sem dados suficientes ainda</div>'; return; }
+    var w=300, h=110, pad=6, bottomPad=16;
+    var maxVal = 0;
+    seriesList.forEach(function(s){ s.values.forEach(function(v){ if(v>maxVal) maxVal=v; }); });
+    if(maxVal<=0) maxVal = 1;
+    var n = labels.length;
+    var groupW = (w-2*pad)/n;
+    var barW = groupW/(seriesList.length+1);
+    var svg = '<svg class="chart" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">';
+    for(var i=0;i<n;i++){
+      var gx = pad + i*groupW;
+      seriesList.forEach(function(s, si){
+        var val = s.values[i]||0;
+        var barH = maxVal>0 ? (val/maxVal)*(h-bottomPad-6) : 0;
+        var bx = gx + si*barW + barW*0.15;
+        var by = h-bottomPad-barH;
+        svg += '<rect x="'+bx.toFixed(1)+'" y="'+by.toFixed(1)+'" width="'+(barW*0.7).toFixed(1)+'" height="'+barH.toFixed(1)+'" rx="1.5" fill="'+s.color+'" />';
+      });
+    }
+    svg += '</svg>';
+    var labelsHtml = '<div style="display:flex;justify-content:space-between;margin-top:4px;">' +
+      labels.map(function(l){ return '<span style="font-size:9px;color:var(--muted);flex:1;text-align:center;">'+l+'</span>'; }).join('') + '</div>';
+    var legend = seriesList.length>1 ? ('<div style="display:flex;gap:14px;margin-top:6px;">' + seriesList.map(function(s){
+      return '<span style="font-size:10px;color:var(--muted);display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:2px;background:'+s.color+';display:inline-block;"></span>'+s.name+'</span>';
+    }).join('') + '</div>') : '';
+    el.innerHTML = svg + labelsHtml + legend;
+  }
+
+  function renderMonthlySpendChart(){
+    var fuelByMonth = {}, maintByMonth = {};
+    fuelRecords.forEach(function(r){ if(!r.date) return; var k=monthKey(r.date); fuelByMonth[k]=(fuelByMonth[k]||0)+(r.total||0); });
+    maintRecords.forEach(function(r){ if(!r.date) return; var k=monthKey(r.date); maintByMonth[k]=(maintByMonth[k]||0)+(r.cost||0); });
+    var months = Array.from(new Set(Object.keys(fuelByMonth).concat(Object.keys(maintByMonth)))).sort().slice(-6);
+    var labels = months.map(monthLabel);
+    var fuelVals = months.map(function(m){ return fuelByMonth[m]||0; });
+    var maintVals = months.map(function(m){ return maintByMonth[m]||0; });
+    renderGroupedBar("chartHolderGastos", labels, [
+      {name:"Combustível", color:"#e8a33d", values:fuelVals},
+      {name:"Manutenção", color:"#4fd8c4", values:maintVals}
+    ]);
+    var total = fuelVals.reduce(function(a,b){return a+b;},0) + maintVals.reduce(function(a,b){return a+b;},0);
+    document.getElementById("chartRangeGastos").textContent = months.length ? fmtBRL(total)+" no período" : "";
+  }
+
+  function renderKmPerMonthChart(){
+    var dated = fuelRecords.filter(function(r){ return r.date; }).sort(function(a,b){ return a.date.localeCompare(b.date); });
+    var kmByMonth = {};
+    for(var i=1;i<dated.length;i++){
+      var delta = dated[i].km - dated[i-1].km;
+      if(delta>0){
+        var k = monthKey(dated[i].date);
+        kmByMonth[k] = (kmByMonth[k]||0)+delta;
+      }
+    }
+    var months = Object.keys(kmByMonth).sort().slice(-6);
+    var labels = months.map(monthLabel);
+    var vals = months.map(function(m){ return kmByMonth[m]; });
+    renderGroupedBar("chartHolderKm", labels, [{name:"Km rodados", color:"#4fd8c4", values:vals}]);
+    var total = vals.reduce(function(a,b){return a+b;},0);
+    document.getElementById("chartRangeKm").textContent = months.length ? total.toLocaleString("pt-BR")+" km no período" : "";
+  }
+
+  function priceSeriesByType(type){
+    return fuelRecords.filter(function(r){ return r.date && r.type===type; })
+      .sort(function(a,b){ return a.date.localeCompare(b.date); })
+      .map(function(r){ return {date:r.date, value:r.price}; });
+  }
+
+  function renderPriceChart(){
+    var gas = priceSeriesByType("Gasolina");
+    var eta = priceSeriesByType("Etanol");
+    var holder = document.getElementById("chartHolderPreco");
+    var rangeEl = document.getElementById("chartRangePreco");
+    if(gas.length<2 && eta.length<2){
+      holder.innerHTML = '<div class="chart-empty">Registre ao menos 2 abastecimentos com data do mesmo combustível para ver a tendência</div>';
+      rangeEl.textContent = "";
+      return;
+    }
+    var w=300, h=110, pad=8;
+    var allVals = gas.concat(eta).map(function(p){ return p.value; });
+    var min = Math.min.apply(null, allVals), max = Math.max.apply(null, allVals);
+    if(min===max){ min-=0.1; max+=0.1; }
+    function toPoints(arr){
+      if(arr.length<2) return null;
+      var stepX = (w-2*pad)/(arr.length-1);
+      return arr.map(function(p,i){
+        var x = pad + i*stepX;
+        var y = h-pad - ((p.value-min)/(max-min))*(h-2*pad);
+        return x.toFixed(1)+","+y.toFixed(1);
+      });
+    }
+    var svg = '<svg class="chart" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">';
+    var gasPts = toPoints(gas), etaPts = toPoints(eta);
+    if(gasPts){
+      svg += '<polyline points="'+gasPts.join(" ")+'" fill="none" stroke="#e8a33d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+      gasPts.forEach(function(p){ var xy=p.split(","); svg += '<circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="2.4" fill="#e8a33d"/>'; });
+    }
+    if(etaPts){
+      svg += '<polyline points="'+etaPts.join(" ")+'" fill="none" stroke="#4fd8c4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+      etaPts.forEach(function(p){ var xy=p.split(","); svg += '<circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="2.4" fill="#4fd8c4"/>'; });
+    }
+    svg += '</svg>';
+    var legend = '<div style="display:flex;gap:14px;margin-top:6px;">'+
+      (gas.length ? '<span style="font-size:10px;color:var(--muted);display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:2px;background:#e8a33d;display:inline-block;"></span>Gasolina</span>' : '')+
+      (eta.length ? '<span style="font-size:10px;color:var(--muted);display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:2px;background:#4fd8c4;display:inline-block;"></span>Etanol</span>' : '')+
+      '</div>';
+    holder.innerHTML = svg + legend;
+    rangeEl.textContent = fmtBRL(min)+"–"+fmtBRL(max)+"/L";
+  }
+
+  /* ---------------- custos fixos + custo total do carro ---------------- */
+  var seguroEl = document.getElementById("seguroAnual");
+  var ipvaEl = document.getElementById("ipvaAnual");
+
+  function loadFixedCosts(){
+    var saved = null;
+    try{ saved = JSON.parse(localStorage.getItem(STORE.fixedCosts)); }catch(e){}
+    seguroEl.value = saved && saved.seguro!=null ? saved.seguro : "";
+    ipvaEl.value = saved && saved.ipva!=null ? saved.ipva : "";
+  }
+
+  function monthlyAverages(){
+    var fuelByMonth = {}, maintByMonth = {};
+    fuelRecords.forEach(function(r){ if(!r.date) return; var k=monthKey(r.date); fuelByMonth[k]=(fuelByMonth[k]||0)+(r.total||0); });
+    maintRecords.forEach(function(r){ if(!r.date) return; var k=monthKey(r.date); maintByMonth[k]=(maintByMonth[k]||0)+(r.cost||0); });
+    var fuelMonths = Object.keys(fuelByMonth);
+    var maintMonths = Object.keys(maintByMonth);
+    var fuelAvg = fuelMonths.length ? (fuelMonths.reduce(function(s,k){return s+fuelByMonth[k];},0)/fuelMonths.length) : 0;
+    var maintAvg = maintMonths.length ? (maintMonths.reduce(function(s,k){return s+maintByMonth[k];},0)/maintMonths.length) : 0;
+    return { fuelAvg: fuelAvg, maintAvg: maintAvg, fuelMonths: fuelMonths.length, maintMonths: maintMonths.length };
+  }
+
+  function computeTotalCost(){
+    var seguro = parseFloat(seguroEl.value)||0;
+    var ipva = parseFloat(ipvaEl.value)||0;
+    var fixedAnual = seguro+ipva;
+    var fixedMensal = fixedAnual/12;
+
+    document.getElementById("statFixoMensal").textContent = fixedAnual ? fmtBRL(fixedMensal) : "—";
+    document.getElementById("statFixoAnual").textContent = fixedAnual ? fmtBRL(fixedAnual) : "—";
+
+    var avgs = monthlyAverages();
+    var totalMensal = avgs.fuelAvg + avgs.maintAvg + fixedMensal;
+    var totalAnual = totalMensal*12;
+
+    document.getElementById("statTotalMensal").textContent = fmtBRL(totalMensal);
+    document.getElementById("statTotalMensalSub").textContent =
+      "combustível "+fmtBRL(avgs.fuelAvg)+" + manutenção "+fmtBRL(avgs.maintAvg)+" + fixos "+fmtBRL(fixedMensal)+
+      (avgs.fuelMonths<2 ? " · poucos meses de dados ainda" : "");
+    document.getElementById("statTotalAnual").textContent = fmtBRL(totalAnual);
+
+    save(STORE.fixedCosts, {seguro:seguro, ipva:ipva});
+  }
+
+  [seguroEl, ipvaEl].forEach(function(el){ el.addEventListener("input", computeTotalCost); });
+
+  function renderChart(series){
+    var holder = document.getElementById("chartHolder");
+    var rangeEl = document.getElementById("chartRange");
+    if(series.length<2){
+      holder.innerHTML = '<div class="chart-empty">Registre pelo menos 2 abastecimentos com tanque cheio para ver a tendência</div>';
+      rangeEl.textContent = "";
+      return;
+    }
+    var w=300,h=110,pad=8;
+    var vals = series.map(function(p){return p.kml;});
+    var min=Math.min.apply(null,vals), max=Math.max.apply(null,vals);
+    if(min===max){ min-=1; max+=1; }
+    var stepX = (w-2*pad)/(series.length-1);
+    var pts = series.map(function(p,i){
+      var x = pad + i*stepX;
+      var y = h-pad - ((p.kml-min)/(max-min))*(h-2*pad);
+      return x.toFixed(1)+","+y.toFixed(1);
+    });
+    var line = pts.join(" ");
+    var dots = series.map(function(p,i){
+      var xy = pts[i].split(",");
+      return '<circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="2.6" fill="#4fd8c4" />';
+    }).join("");
+    holder.innerHTML =
+      '<svg class="chart" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">'+
+      '<polyline points="'+line+'" fill="none" stroke="#4fd8c4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'+
+      dots+
+      '</svg>';
+    rangeEl.textContent = min.toFixed(1)+"–"+max.toFixed(1)+" km/L";
+  }
+
+  function renderAlerts(odo){
+    var el = document.getElementById("alertList");
+    el.innerHTML = '<div class="alert info"><span class="dot"></span><span class="txt">'+
+      'Lembrete permanente: o intervalo da correia dentada (160.000 km / 80.000 km) não é oficial.'+
+      '<span class="sub">Confirme no manual do proprietário ou com a concessionária Ford.</span></span></div>';
+
+    var any = false;
+    MAINT_ITEMS.forEach(function(item){
+      if(!item.km) return;
+      var records = maintRecords.filter(function(r){ return r.itemId===item.id; }).sort(function(a,b){return b.km-a.km;});
+      var lastKm = records.length ? records[0].km : null;
+      var div = document.createElement("div");
+      if(lastKm===null){
+        if(!odo) return;
+        div.className = "alert warn";
+        div.innerHTML = '<span class="dot"></span><span class="txt"><b>'+item.label+'</b> — sem registro'+
+          '<span class="sub">Intervalo de referência: a cada '+item.km.toLocaleString("pt-BR")+' km'+(item.note?" ("+item.note+")":"")+'</span></span>';
+        el.appendChild(div); any=true;
+        return;
+      }
+      var nextDue = lastKm + item.km;
+      var remaining = nextDue - odo;
+      if(remaining<=0){
+        div.className = "alert due";
+        div.innerHTML = '<span class="dot"></span><span class="txt"><b>'+item.label+'</b> — vencido há '+Math.abs(remaining).toLocaleString("pt-BR")+' km'+
+          '<span class="sub">Última troca aos '+lastKm.toLocaleString("pt-BR")+' km · próxima prevista aos '+nextDue.toLocaleString("pt-BR")+' km</span></span>';
+        any=true;
+      } else if(remaining<=1000){
+        div.className = "alert warn";
+        div.innerHTML = '<span class="dot"></span><span class="txt"><b>'+item.label+'</b> — faltam '+remaining.toLocaleString("pt-BR")+' km'+
+          '<span class="sub">Próxima troca prevista aos '+nextDue.toLocaleString("pt-BR")+' km</span></span>';
+        any=true;
+      } else {
+        div.className = "alert ok";
+        div.innerHTML = '<span class="dot"></span><span class="txt">'+item.label+' em dia'+
+          '<span class="sub">Próxima prevista aos '+nextDue.toLocaleString("pt-BR")+' km</span></span>';
+      }
+      el.appendChild(div);
+    });
+  }
+
+  /* ---------------- fuel form (create + edit) ---------------- */
+  var fuelDate = document.getElementById("fuelDate");
+  fuelDate.value = todayISO();
+  var fuelLiters = document.getElementById("fuelLiters");
+  var fuelPrice = document.getElementById("fuelPrice");
+  var fuelTotal = document.getElementById("fuelTotal");
+  var fuelEditId = null;
+
+  function updateFuelTotal(){
+    var l = parseFloat(fuelLiters.value)||0;
+    var p = parseFloat(fuelPrice.value)||0;
+    fuelTotal.value = (l*p) ? (l*p).toFixed(2) : "";
+  }
+  fuelLiters.addEventListener("input", updateFuelTotal);
+  fuelPrice.addEventListener("input", updateFuelTotal);
+
+  function resetFuelForm(){
+    document.getElementById("formFuel").reset();
+    fuelDate.value = todayISO();
+    document.getElementById("fuelFull").checked = true;
+    fuelTotal.value = "";
+    fuelEditId = null;
+    document.getElementById("fuelEditBanner").classList.remove("show");
+    document.getElementById("fuelSubmitBtn").textContent = "Salvar abastecimento";
+  }
+
+  function startEditFuel(id){
+    var rec = fuelRecords.filter(function(r){return r.id===id;})[0];
+    if(!rec) return;
+    fuelDate.value = rec.date || todayISO();
+    document.getElementById("fuelKm").value = rec.km;
+    fuelLiters.value = rec.liters;
+    fuelPrice.value = rec.price;
+    document.getElementById("fuelType").value = rec.type;
+    document.getElementById("fuelFull").checked = !!rec.full;
+    updateFuelTotal();
+    fuelEditId = id;
+    document.getElementById("fuelEditBanner").classList.add("show");
+    document.getElementById("fuelSubmitBtn").textContent = "Salvar alterações";
+    tabs.forEach(function(s){ s.classList.toggle("active", s.getAttribute("data-tab")==="abastecer"); });
+    navBtns.forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-tab")==="abastecer"); });
+    window.scrollTo(0,0);
+  }
+
+  document.getElementById("fuelCancelEdit").addEventListener("click", resetFuelForm);
+
+  document.getElementById("formFuel").addEventListener("submit", function(e){
+    e.preventDefault();
+    var liters = parseFloat(fuelLiters.value);
+    var price = parseFloat(fuelPrice.value);
+    var data = {
+      date: fuelDate.value,
+      km: parseInt(document.getElementById("fuelKm").value,10),
+      liters: liters,
+      price: price,
+      total: liters*price,
+      type: document.getElementById("fuelType").value,
+      full: document.getElementById("fuelFull").checked
+    };
+    if(fuelEditId){
+      var idx = fuelRecords.findIndex(function(r){return r.id===fuelEditId;});
+      if(idx>=0){ data.id = fuelEditId; fuelRecords[idx] = data; }
+      toast("Abastecimento atualizado");
+    } else {
+      data.id = uid();
+      fuelRecords.push(data);
+      toast("Abastecimento salvo");
+    }
+    save(STORE.fuel, fuelRecords);
+    resetFuelForm();
+    renderFuelList();
+    refreshDashboard();
+  });
+
+  function renderFuelList(){
+    var el = document.getElementById("fuelList");
+    var q = (document.getElementById("fuelSearch").value||"").toLowerCase().trim();
+    var sorted = fuelRecords.slice().sort(function(a,b){ return b.km-a.km; });
+    if(q){
+      sorted = sorted.filter(function(r){
+        var hay = [fmtDate(r.date), r.km, r.liters, r.price, r.total, r.type].join(" ").toLowerCase();
+        return hay.indexOf(q)>=0;
+      });
+    }
+    if(!sorted.length){
+      el.innerHTML = '<div class="empty-state">'+(fuelRecords.length?'Nenhum resultado para essa busca.':'Nenhum abastecimento registrado ainda.')+'</div>';
+      return;
+    }
+    el.innerHTML = sorted.map(function(r){
+      return '<div class="rec" data-id="'+r.id+'">'+
+        '<div class="rec-top"><span class="rec-date">'+fmtDate(r.date)+'</span>'+
+        '<span class="rec-actions"><button class="rec-btn rec-edit" data-kind="edit-fuel" data-id="'+r.id+'">editar</button>'+
+        '<button class="rec-btn rec-del" data-kind="fuel" data-id="'+r.id+'">excluir</button></span></div>'+
+        '<div class="rec-main">'+r.km.toLocaleString("pt-BR")+' km · '+r.liters.toFixed(1)+' L · '+fmtBRL(r.total)+'</div>'+
+        '<div class="rec-detail">'+r.type+' · '+fmtBRL(r.price)+'/L'+(r.full?' · tanque cheio':' · abastecimento parcial')+'</div>'+
+        '</div>';
+    }).join("");
+  }
+  document.getElementById("fuelSearch").addEventListener("input", renderFuelList);
+
+  /* ---------------- maintenance form (create + edit + approx) ---------------- */
+  var maintDate = document.getElementById("maintDate");
+  maintDate.value = todayISO();
+  var maintItemSelect = document.getElementById("maintItem");
+  maintItemSelect.innerHTML = MAINT_ITEMS.map(function(it){ return '<option value="'+it.id+'">'+it.label+'</option>'; }).join("");
+  var maintApprox = document.getElementById("maintApprox");
+  var maintDateRow = document.getElementById("maintDateRow");
+  var maintKmOnlyRow = document.getElementById("maintKmOnlyRow");
+  var maintEditId = null;
+
+  function toggleApproxMode(){
+    var isApprox = maintApprox.checked;
+    maintDateRow.style.display = isApprox ? "none" : "grid";
+    maintKmOnlyRow.style.display = isApprox ? "block" : "none";
+    document.getElementById("maintDate").required = !isApprox;
+    document.getElementById("maintKm").required = !isApprox;
+    document.getElementById("maintKmOnly").required = isApprox;
+  }
+  maintApprox.addEventListener("change", toggleApproxMode);
+  toggleApproxMode();
+
+  function resetMaintForm(){
+    document.getElementById("formMaint").reset();
+    maintDate.value = todayISO();
+    maintApprox.checked = false;
+    toggleApproxMode();
+    maintEditId = null;
+    document.getElementById("maintEditBanner").classList.remove("show");
+    document.getElementById("maintSubmitBtn").textContent = "Salvar manutenção";
+  }
+
+  function startEditMaint(id){
+    var rec = maintRecords.filter(function(r){return r.id===id;})[0];
+    if(!rec) return;
+    if(rec.approx || !rec.date){
+      maintApprox.checked = true;
+      toggleApproxMode();
+      document.getElementById("maintKmOnly").value = rec.km;
+    } else {
+      maintApprox.checked = false;
+      toggleApproxMode();
+      maintDate.value = rec.date;
+      document.getElementById("maintKm").value = rec.km;
+    }
+    maintItemSelect.value = rec.itemId;
+    document.getElementById("maintCost").value = rec.cost || "";
+    document.getElementById("maintPlace").value = rec.place || "";
+    document.getElementById("maintNotes").value = rec.notes || "";
+    maintEditId = id;
+    document.getElementById("maintEditBanner").classList.add("show");
+    document.getElementById("maintSubmitBtn").textContent = "Salvar alterações";
+    tabs.forEach(function(s){ s.classList.toggle("active", s.getAttribute("data-tab")==="manut"); });
+    navBtns.forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-tab")==="manut"); });
+    window.scrollTo(0,0);
+  }
+
+  document.getElementById("maintCancelEdit").addEventListener("click", resetMaintForm);
+
+  document.getElementById("formMaint").addEventListener("submit", function(e){
+    e.preventDefault();
+    var itemId = maintItemSelect.value;
+    var itemObj = MAINT_ITEMS.filter(function(i){return i.id===itemId;})[0];
+    var isApprox = maintApprox.checked;
+    var km = isApprox ? parseInt(document.getElementById("maintKmOnly").value,10) : parseInt(document.getElementById("maintKm").value,10);
+    var data = {
+      date: isApprox ? null : maintDate.value,
+      approx: isApprox,
+      km: km,
+      itemId: itemId,
+      itemLabel: itemObj.label,
+      cost: parseFloat(document.getElementById("maintCost").value)||0,
+      place: document.getElementById("maintPlace").value.trim(),
+      notes: document.getElementById("maintNotes").value.trim()
+    };
+    if(maintEditId){
+      var idx = maintRecords.findIndex(function(r){return r.id===maintEditId;});
+      if(idx>=0){ data.id = maintEditId; maintRecords[idx] = data; }
+      toast("Manutenção atualizada");
+    } else {
+      data.id = uid();
+      maintRecords.push(data);
+      toast("Manutenção salva");
+    }
+    save(STORE.maint, maintRecords);
+    resetMaintForm();
+    renderMaintList();
+    refreshDashboard();
+  });
+
+  function renderMaintList(){
+    var el = document.getElementById("maintList");
+    var q = (document.getElementById("maintSearch").value||"").toLowerCase().trim();
+    var sorted = maintRecords.slice().sort(function(a,b){ return b.km-a.km; });
+    if(q){
+      sorted = sorted.filter(function(r){
+        var hay = [r.itemLabel, fmtDate(r.date), r.km, r.place, r.notes].join(" ").toLowerCase();
+        return hay.indexOf(q)>=0;
+      });
+    }
+    if(!sorted.length){
+      el.innerHTML = '<div class="empty-state">'+(maintRecords.length?'Nenhum resultado para essa busca.':'Nenhuma manutenção registrada ainda.')+'</div>';
+      return;
+    }
+    el.innerHTML = sorted.map(function(r){
+      return '<div class="rec maint'+(r.approx?' approx':'')+'" data-id="'+r.id+'">'+
+        '<div class="rec-top"><span class="rec-date">'+fmtDate(r.date)+'</span>'+
+        '<span class="rec-actions"><button class="rec-btn rec-edit" data-kind="edit-maint" data-id="'+r.id+'">editar</button>'+
+        '<button class="rec-btn rec-del" data-kind="maint" data-id="'+r.id+'">excluir</button></span></div>'+
+        '<div class="rec-main">'+r.itemLabel+' · '+r.km.toLocaleString("pt-BR")+' km</div>'+
+        '<div class="rec-detail">'+(r.cost?fmtBRL(r.cost)+' · ':'')+(r.place||'')+(r.notes?' · '+r.notes:'')+'</div>'+
+        '</div>';
+    }).join("");
+  }
+  document.getElementById("maintSearch").addEventListener("input", renderMaintList);
+
+  function renderMaintRefTable(){
+    var el = document.getElementById("maintRefTable");
+    el.innerHTML = MAINT_ITEMS.filter(function(i){return i.id!=="outro";}).map(function(i){
+      var val = i.km ? ("a cada "+i.km.toLocaleString("pt-BR")+" km"+(i.note?" ("+i.note+")":"")) : (i.note||"—");
+      return "<tr><td>"+i.label+"</td><td>"+val+"</td></tr>";
+    }).join("");
+  }
+
+  /* ---------------- delete / edit handler (event delegation) ---------------- */
+  document.addEventListener("click", function(e){
+    var editBtn = e.target.closest(".rec-edit");
+    if(editBtn){
+      var kind = editBtn.getAttribute("data-kind");
+      var eid = editBtn.getAttribute("data-id");
+      if(kind==="edit-fuel") startEditFuel(eid);
+      if(kind==="edit-maint") startEditMaint(eid);
+      return;
+    }
+    var btn = e.target.closest(".rec-del");
+    if(!btn) return;
+    var kind2 = btn.getAttribute("data-kind");
+    var id = btn.getAttribute("data-id");
+    if(kind2==="fuel"){
+      fuelRecords = fuelRecords.filter(function(r){return r.id!==id;});
+      save(STORE.fuel, fuelRecords);
+      if(fuelEditId===id) resetFuelForm();
+      renderFuelList();
+    } else if(kind2==="maint"){
+      maintRecords = maintRecords.filter(function(r){return r.id!==id;});
+      save(STORE.maint, maintRecords);
+      if(maintEditId===id) resetMaintForm();
+      renderMaintList();
+    } else if(kind2==="check"){
+      checkRecords = checkRecords.filter(function(r){return r.id!==id;});
+      save(STORE.checks, checkRecords);
+      renderCheckList();
+    }
+    refreshDashboard();
+    toast("Registro excluído");
+  });
+
+  /* ---------------- checklist ---------------- */
+  var checklistItemsEl = document.getElementById("checklistItems");
+  checklistItemsEl.innerHTML = CHECK_ITEMS.map(function(it){
+    return '<div class="check-item"><input type="checkbox" id="chk_'+it.id+'"><div><div class="ci-txt">'+it.label+'</div><div class="ci-sub">'+it.sub+'</div></div></div>';
+  }).join("");
+
+  document.getElementById("btnSaveCheck").addEventListener("click", function(){
+    var checked = CHECK_ITEMS.filter(function(it){ return document.getElementById("chk_"+it.id).checked; });
+    if(!checked.length){ toast("Marque ao menos um item"); return; }
+    var rec = { id: uid(), date: todayISO(), items: checked.map(function(i){return i.label;}) };
+    checkRecords.push(rec);
+    save(STORE.checks, checkRecords);
+    CHECK_ITEMS.forEach(function(it){ document.getElementById("chk_"+it.id).checked = false; });
+    renderCheckList();
+    toast("Verificação salva");
+  });
+
+  function renderCheckList(){
+    var el = document.getElementById("checkList");
+    var sorted = checkRecords.slice().sort(function(a,b){ return b.date.localeCompare(a.date); });
+    if(!sorted.length){ el.innerHTML = '<div class="empty-state">Nenhuma verificação registrada ainda.</div>'; return; }
+    el.innerHTML = sorted.map(function(r){
+      return '<div class="rec" data-id="'+r.id+'">'+
+        '<div class="rec-top"><span class="rec-date">'+fmtDate(r.date)+'</span>'+
+        '<span class="rec-actions"><button class="rec-btn rec-del" data-kind="check" data-id="'+r.id+'">excluir</button></span></div>'+
+        '<div class="rec-detail">'+r.items.join(", ")+'</div>'+
+        '</div>';
+    }).join("");
+  }
+
+  /* ---------------- ficha técnica ---------------- */
+  document.getElementById("specTable").innerHTML = SPEC_ROWS.map(function(r){
+    return "<tr><td>"+r[0]+"</td><td>"+r[1]+"</td></tr>";
+  }).join("");
+  document.getElementById("consumoTable").innerHTML = CONSUMO_ROWS.map(function(r){
+    return "<tr><td>"+r[0]+"</td><td>"+r[1]+"</td></tr>";
+  }).join("");
+  document.getElementById("checksRefBody").innerHTML =
+    "<table class=\"spec\">" + CHECK_ITEMS.map(function(i){
+      return "<tr><td>"+i.label+"</td><td>"+i.sub+"</td></tr>";
+    }).join("") + "</table>";
+
+  /* ---------------- estimativa semanal + gasolina x etanol ---------------- */
+  var ESTIMATIVA_SCENARIOS = [
+    {label:"Urbano (trânsito, semáforos)", kml:11.5},
+    {label:"Misto (realista para essa rota)", kml:12.5},
+    {label:"Rodoviário (fluxo livre)", kml:13.6}
+  ];
+  var estDistEl = document.getElementById("estDist");
+  var estDiasEl = document.getElementById("estDias");
+  var estPrecoEl = document.getElementById("estPreco");
+  var estPrecoGasEtanolEl = document.getElementById("estPrecoGasEtanol");
+  var estPrecoEtanolEl = document.getElementById("estPrecoEtanol");
+
+  function loadEstimativaInputs(){
+    var saved = null;
+    try{ var v = localStorage.getItem(STORE.estimativa); saved = v ? JSON.parse(v) : null; }catch(e){}
+    estDistEl.value = saved && saved.dist!=null ? saved.dist : 35;
+    estDiasEl.value = saved && saved.dias!=null ? saved.dias : 5;
+    estPrecoEl.value = saved && saved.preco!=null ? saved.preco : 6.45;
+    estPrecoGasEtanolEl.value = saved && saved.precoGas!=null ? saved.precoGas : 6.45;
+    estPrecoEtanolEl.value = saved && saved.precoEtanol!=null ? saved.precoEtanol : "";
+  }
+
+  function computeEstimativa(){
+    var dist = parseFloat(estDistEl.value)||0;
+    var dias = parseFloat(estDiasEl.value)||0;
+    var preco = parseFloat(estPrecoEl.value)||0;
+    var distSemanal = 2*dist*dias;
+
+    document.getElementById("estDistSemanal").textContent = distSemanal ? distSemanal.toLocaleString("pt-BR")+" km" : "—";
+
+    var html = "";
+    var mistoCusto = 0;
+    ESTIMATIVA_SCENARIOS.forEach(function(s){
+      var vol = distSemanal>0 ? distSemanal/s.kml : 0;
+      var custo = vol*preco;
+      if(s.label.indexOf("Misto")===0) mistoCusto = custo;
+      html += '<div class="est-row"><div><div class="erl">'+s.label+'</div><div class="er-sub">'+s.kml.toFixed(1)+' km/L</div></div>'+
+        '<div class="er-right"><div class="erv">'+fmtBRL(custo)+'</div><div class="er-sub">'+vol.toFixed(1)+' L/semana</div></div></div>';
+    });
+    document.getElementById("estScenarios").innerHTML = html;
+    document.getElementById("estMensal").textContent = fmtBRL(mistoCusto*4.33);
+
+    computeGasEtanol();
+
+    save(STORE.estimativa, {
+      dist:dist, dias:dias, preco:preco,
+      precoGas: parseFloat(estPrecoGasEtanolEl.value)||null,
+      precoEtanol: parseFloat(estPrecoEtanolEl.value)||null
+    });
+  }
+
+  function computeGasEtanol(){
+    var pg = parseFloat(estPrecoGasEtanolEl.value);
+    var pe = parseFloat(estPrecoEtanolEl.value);
+    var el = document.getElementById("estRecomendacao");
+    if(!pg || !pe){
+      el.className = "alert ok";
+      el.innerHTML = '<span class="dot"></span><span class="txt">Preencha os dois preços para comparar</span>';
+      return;
+    }
+    var ratio = pe/pg;
+    var ratioPct = (ratio*100).toFixed(0);
+    if(ratio<=0.7){
+      el.className = "alert ok";
+      el.innerHTML = '<span class="dot"></span><span class="txt"><b>Etanol compensa</b> — está em '+ratioPct+'% do preço da gasolina (limite prático: 70%)'+
+        '<span class="sub">'+fmtBRL(pg)+'/L gasolina · '+fmtBRL(pe)+'/L etanol</span></span>';
+    } else {
+      el.className = "alert warn";
+      el.innerHTML = '<span class="dot"></span><span class="txt"><b>Gasolina compensa</b> — etanol está em '+ratioPct+'% do preço da gasolina (acima do limite de 70%)'+
+        '<span class="sub">'+fmtBRL(pg)+'/L gasolina · '+fmtBRL(pe)+'/L etanol</span></span>';
+    }
+  }
+
+  [estDistEl, estDiasEl, estPrecoEl, estPrecoGasEtanolEl, estPrecoEtanolEl].forEach(function(el){
+    el.addEventListener("input", computeEstimativa);
+  });
+
+  /* ---------------- backup / restore ---------------- */
+  document.getElementById("btnExport").addEventListener("click", function(){
+    var estSaved = null;
+    try{ estSaved = JSON.parse(localStorage.getItem(STORE.estimativa)); }catch(e){}
+    var fixedSaved = null;
+    try{ fixedSaved = JSON.parse(localStorage.getItem(STORE.fixedCosts)); }catch(e){}
+    var payload = { fuel: fuelRecords, maint: maintRecords, checks: checkRecords, estimativa: estSaved, fixedCosts: fixedSaved, exportedAt: new Date().toISOString() };
+    var json = JSON.stringify(payload,null,2);
+    var fileName = "ka-sedan-backup-"+todayISO()+".json";
+    var cap = window.Capacitor;
+    if(cap && cap.isNativePlatform && cap.isNativePlatform() && cap.registerPlugin){
+      var FS = (cap.Plugins && cap.Plugins.Filesystem) || cap.registerPlugin("Filesystem");
+      var SH = (cap.Plugins && cap.Plugins.Share) || cap.registerPlugin("Share");
+      FS.writeFile({ path: fileName, data: json, directory: "CACHE", encoding: "utf8" })
+        .then(function(res){ return SH.share({ title: "Backup Ka Sedan", url: res.uri, dialogTitle: "Salvar backup" }); })
+        .then(function(){ toast("Backup pronto para salvar"); })
+        .catch(function(err){ if(err && /cancel/i.test(String(err.message||err))) return; toast("Não foi possível exportar"); });
+      return;
+    }
+    var blob = new Blob([json], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast("Backup exportado");
+  });
+
+  document.getElementById("btnImportTrigger").addEventListener("click", function(){
+    document.getElementById("fileImport").click();
+  });
+  document.getElementById("fileImport").addEventListener("change", function(e){
+    var file = e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(evt){
+      try{
+        var data = JSON.parse(evt.target.result);
+        if(Array.isArray(data.fuel)) fuelRecords = data.fuel;
+        if(Array.isArray(data.maint)) maintRecords = data.maint;
+        if(Array.isArray(data.checks)) checkRecords = data.checks;
+        if(data.estimativa) save(STORE.estimativa, data.estimativa);
+        if(data.fixedCosts) save(STORE.fixedCosts, data.fixedCosts);
+        save(STORE.fuel, fuelRecords);
+        save(STORE.maint, maintRecords);
+        save(STORE.checks, checkRecords);
+        renderFuelList(); renderMaintList(); renderCheckList(); refreshDashboard(); loadEstimativaInputs(); computeEstimativa(); loadFixedCosts(); computeTotalCost();
+        toast("Backup importado");
+      }catch(err){ toast("Arquivo inválido"); }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+
+  document.getElementById("btnResetAll").addEventListener("click", function(){
+    if(!confirm("Isso vai apagar todos os abastecimentos, manutenções e verificações salvos neste aparelho. Deseja continuar?")) return;
+    fuelRecords=[]; maintRecords=[]; checkRecords=[];
+    save(STORE.fuel, fuelRecords); save(STORE.maint, maintRecords); save(STORE.checks, checkRecords);
+    renderFuelList(); renderMaintList(); renderCheckList(); refreshDashboard();
+    toast("Todos os dados foram apagados");
+  });
+
+  /* ---------------- init ---------------- */
+  renderMaintRefTable();
+  renderFuelList();
+  renderMaintList();
+  renderCheckList();
+  loadFixedCosts();
+  refreshDashboard();
+  loadEstimativaInputs();
+  computeEstimativa();
+
+})();
+</script>
+</body>
+</html>

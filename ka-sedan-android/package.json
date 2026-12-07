@@ -1,0 +1,17 @@
+{
+  "name": "ka-sedan-android",
+  "version": "1.0.0",
+  "description": "Painel pessoal do Ford Ka Sedan 1.5 (2015) - app Android via Capacitor",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/share": "^8.0.3"
+  },
+  "private": true
+}

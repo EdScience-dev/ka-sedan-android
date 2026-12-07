@@ -1,0 +1,7 @@
+# Garante finais de linha corretos ao commitar no Windows
+* text=auto
+android/gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jar binary
