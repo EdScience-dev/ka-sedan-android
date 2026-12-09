@@ -11,6 +11,10 @@ Feito para uso pessoal, sem conta, sem internet e sem anúncios: os dados ficam 
 > Pré-visualização interativa das telas (dados de exemplo): [`docs/preview.html`](docs/preview.html).
 > Baixe o arquivo e abra no navegador.
 
+## Tela
+
+![Painel — consumo, custos e alertas](screenshots/01-painel.png)
+
 ## Recursos
 
 - **Painel** com odômetro estimado, consumo médio (km/L), custo por km e **autonomia restante** do tanque.
